@@ -74,6 +74,7 @@ Some ISP provided modems only allow port forwarding over IPv4 or IPv6. In this c
 
 ```json
 "zone_id": "The ID of the zone that will get the records. From your dashboard click into the zone. Under the overview tab, scroll down and the zone ID is listed in the right rail",
+"domain": "Instead of zone_id: the zone's domain name (e.g. example.com). Its zone ID is looked up on every run, so the API token must be able to read the zone",
 "subdomains": "Array of subdomains you want to update the A & where applicable, AAAA records. IMPORTANT! Only write subdomain name. Do not include the base domain name. (e.g. foo or an empty string to update the base domain)",
 "proxied": "Defaults to false. Make it true if you want CDN/SSL benefits from cloudflare. This usually disables SSH)",
 "ttl": "Defaults to 300 seconds. Longer TTLs speed up DNS lookups by increasing the chance of cached results, but a longer TTL also means that updates to your records take longer to go into effect. You can choose a TTL between 30 seconds and 1 day. For more information, see [Cloudflare's TTL documentation](https://developers.cloudflare.com/dns/manage-dns-records/reference/ttl/)",
@@ -106,7 +107,7 @@ Do not include the base domain name in your `subdomains` config. Do not use the 
       },
       "zones": [
         {
-          "zone_id": "your_zone_id_here", // Zone ID for example.com
+          "zone_id": "your_zone_id_here", // Zone ID for example.com, or "domain": "example.com"
           "subdomains": [
             {
               "name": "", // Root domain (example.com)

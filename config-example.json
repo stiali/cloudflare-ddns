@@ -23,7 +23,7 @@
           ]
         },
         {
-          "zone_id": "your_zone_id_2_here",
+          "domain": "example.com",
           "subdomains": [
             {
               "name": "subdomain1",
