@@ -41,18 +41,21 @@ def deleteEntries(type):
     # existing A or AAAA records are found.
     for option in config["cloudflare"]:
         for zone in option["zones"]:
+            found = getZone(zone, option)
+            if found is None:
+                continue
+            zone_id = found[0]
             answer = cf_api(
-                "zones/" + zone['zone_id'] +
+                "zones/" + zone_id +
                 "/dns_records?per_page=100&type=" + type,
-                "GET", zone)
+                "GET", option)
             if answer is None or answer["result"] is None:
-                time.sleep(5)
-                return
+                continue
             for record in answer["result"]:
                 identifier = str(record["id"])
                 cf_api(
-                    "zones/" + zone['zone_id'] + "/dns_records/" + identifier,
-                    "DELETE", zone)
+                    "zones/" + zone_id + "/dns_records/" + identifier,
+                    "DELETE", option)
                 print_including_datetime("🗑️ Deleted stale record " + identifier)
 
 
@@ -123,17 +126,33 @@ def getIPs():
     return ips
 
 
+def getZone(zone, option):
+    # Returns (zone ID, domain name), or None if the zone can't be found.
+    # A zone is given by "zone_id", or by "domain" to look its ID up.
+    if "zone_id" in zone:
+        response = cf_api("zones/" + zone["zone_id"], "GET", option)
+        if response is None or response["result"] is None:
+            return None
+        return response["result"]["id"], response["result"]["name"]
+    response = cf_api("zones?name=" + zone["domain"], "GET", option)
+    if response is None:
+        return None
+    if not response["result"]:
+        print_including_datetime("😡 Zone '" + zone["domain"] +
+              "' not found. Check the domain and that the API token can read it.")
+        return None
+    return response["result"][0]["id"], response["result"][0]["name"]
+
+
 def commitRecord(ip):
     for option in config["cloudflare"]:
         for zone in option["zones"]:
-            zone_id = zone["zone_id"]
-            subdomains = zone["subdomains"]
-            response = cf_api("zones/" + zone_id, "GET", option)
-            if response is None or response["result"]["name"] is None:
-                time.sleep(5)
-                return
-            base_domain_name = response["result"]["name"]
-            updateRecordForSubDomains(zone_id, base_domain_name, subdomains, ip, option)
+            # A zone that fails is skipped, so the others still get updated.
+            found = getZone(zone, option)
+            if found is None:
+                continue
+            zone_id, base_domain_name = found
+            updateRecordForSubDomains(zone_id, base_domain_name, zone["subdomains"], ip, option)
 
     return True
 
